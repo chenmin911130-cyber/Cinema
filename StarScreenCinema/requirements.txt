@@ -1,0 +1,6 @@
+# StarScreen Cinema uses the Python standard library + Tkinter.
+# On Debian/Ubuntu install system packages:
+#   sudo apt-get install python3-tk
+#
+# Optional for richer poster rendering:
+Pillow>=10.0.0
