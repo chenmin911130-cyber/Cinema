@@ -175,19 +175,26 @@ class CustomersView(BaseView):
             anchor="w", padx=14, pady=(16, 8)
         )
         for tier in self.membership.list_tiers():
-            if tier["tier"] == "Guest":
-                continue
             active = tier["tier"] == customer.tier
-            row = tk.Frame(self.right, bg=T.PANEL if active else T.PANEL_ALT, highlightbackground=T.GOLD if active else T.BORDER, highlightthickness=1)
+            row = tk.Frame(
+                self.right,
+                bg=T.PANEL if active else T.PANEL_ALT,
+                highlightbackground=T.GOLD if active or tier["tier"] == "Guest" else T.BORDER,
+                highlightthickness=1,
+            )
             row.pack(fill="x", padx=14, pady=3)
-            tk.Label(row, text=tier["tier"], fg=T.GOLD if active else T.TEXT, bg=row["bg"], font=T.FONT_SMALL_BOLD).pack(anchor="w", padx=8, pady=(6, 0))
-            tk.Label(
-                row,
-                text=f"{int(tier['discount']*100)}% discount · {tier['points_rate']} pts/$1",
-                fg=T.TEXT_SECONDARY,
-                bg=row["bg"],
-                font=T.FONT_SMALL,
-            ).pack(anchor="w", padx=8, pady=(0, 6))
+            label = tier["tier"] + (" (游客)" if tier["tier"] == "Guest" else "")
+            tk.Label(row, text=label, fg=T.GOLD if active else T.TEXT, bg=row["bg"], font=T.FONT_SMALL_BOLD).pack(
+                anchor="w", padx=8, pady=(6, 0)
+            )
+            detail = (
+                "0% discount · no loyalty points"
+                if tier["tier"] == "Guest"
+                else f"{int(tier['discount']*100)}% discount · {tier['points_rate']} pts/$1"
+            )
+            tk.Label(row, text=detail, fg=T.TEXT_SECONDARY, bg=row["bg"], font=T.FONT_SMALL).pack(
+                anchor="w", padx=8, pady=(0, 6)
+            )
 
         tk.Label(
             self.right,
@@ -199,9 +206,14 @@ class CustomersView(BaseView):
             justify="left",
         ).pack(anchor="w", padx=14, pady=12)
 
+        actions = tk.Frame(self.right, bg=T.PANEL_ALT)
+        actions.pack(fill="x", padx=14, pady=16, side="bottom")
         ThemedButton(
-            self.right, "Use for this booking", command=self._use_for_booking, variant="primary"
-        ).pack(fill="x", padx=14, pady=16, side="bottom")
+            actions, "Continue as Guest (no discount)", command=self._use_guest, variant="secondary"
+        ).pack(fill="x", pady=(0, 8))
+        ThemedButton(
+            actions, "Use for this booking", command=self._use_for_booking, variant="primary"
+        ).pack(fill="x")
 
     def _add_customer(self):
         data = self._prompt_customer()

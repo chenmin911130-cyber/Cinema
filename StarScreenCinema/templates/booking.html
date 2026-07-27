@@ -43,7 +43,7 @@
       </div>
       <div class="seat-actions">
         <button class="btn btn-gold">Continue to payment</button>
-        <a class="btn btn-outline" href="{{ url_for('customers', for_booking=1) }}">Choose customer</a>
+        <a class="btn btn-outline" href="{{ url_for('customers', for_booking=1) }}">Choose customer / Guest</a>
       </div>
     </form>
   </section>
@@ -56,7 +56,7 @@
     <p><span class="dim">Screening</span><br>{{ screening.screening_date }} · {{ screening.time_label }}</p>
     <p><span class="dim">Customer</span><br>
       {% if customer %}<span class="tag">{{ customer.full_name }} · {{ customer.tier }}</span>
-      {% else %}Guest{% endif %}
+      {% else %}<span class="tag">Guest · 0% discount</span>{% endif %}
     </p>
     {% if price %}
       <p>Subtotal: ${{ '%.2f'|format(price.subtotal) }}</p>

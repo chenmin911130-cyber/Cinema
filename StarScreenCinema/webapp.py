@@ -244,6 +244,15 @@ def customers():
                 return redirect(url_for("booking", screening_id=booking_state["screening_id"]))
             flash("Customer selected for the next booking.", "ok")
             return redirect(url_for("movies"))
+        elif action == "use_guest":
+            booking_state = session.get("booking", {})
+            booking_state["customer_id"] = None
+            session["booking"] = booking_state
+            if booking_state.get("screening_id"):
+                flash("Continuing as Guest — no membership discount.", "ok")
+                return redirect(url_for("booking", screening_id=booking_state["screening_id"]))
+            flash("Guest selected for the next booking — no membership discount.", "ok")
+            return redirect(url_for("movies"))
 
     members = booking_service.search_customers(query)
     selected = None
@@ -251,6 +260,7 @@ def customers():
     if members:
         selected = next((m for m in members if m.id == selected_id), members[0])
         history = booking_service.booking_history(selected.id)
+    guest_selected = (session.get("booking") or {}).get("customer_id") is None
     return render_template(
         "customers.html",
         members=members,
@@ -259,6 +269,7 @@ def customers():
         query=query,
         for_booking=for_booking,
         tiers=membership_service.list_tiers(),
+        guest_selected=guest_selected,
     )
 
 

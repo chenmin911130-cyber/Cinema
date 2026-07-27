@@ -8,8 +8,20 @@
       <input name="q" value="{{ query }}" placeholder="Search by name, phone or email" />
       {% if for_booking %}<input type="hidden" name="for_booking" value="1" />{% endif %}
     </form>
+
+    <form method="post" style="margin:10px 0 12px">
+      <input type="hidden" name="action" value="use_guest" />
+      {% if for_booking %}<input type="hidden" name="for_booking" value="1" />{% endif %}
+      <button class="btn {% if guest_selected %}btn-gold{% else %}btn-outline{% endif %}" style="width:100%">
+        Continue as Guest (no discount)
+      </button>
+    </form>
+    <p class="dim" style="margin-top:-4px;margin-bottom:12px">
+      Guest checkout applies 0% membership discount and earns 0 loyalty points.
+    </p>
+
     {% for m in members %}
-      <a class="panel" style="display:block;margin-bottom:8px;background:{% if selected and selected.id==m.id %}var(--panel-alt){% else %}transparent{% endif %};border-color:{% if selected and selected.id==m.id %}var(--gold){% else %}var(--border){% endif %}"
+      <a class="panel" style="display:block;margin-bottom:8px;background:{% if selected and selected.id==m.id and not guest_selected %}var(--panel-alt){% else %}transparent{% endif %};border-color:{% if selected and selected.id==m.id and not guest_selected %}var(--gold){% else %}var(--border){% endif %}"
          href="{{ url_for('customers', q=query, id=m.id, for_booking=for_booking) }}">
         <strong>{{ m.full_name }}</strong>
         <div class="dim">{{ m.email }} · {{ m.phone }}</div>
@@ -68,17 +80,27 @@
         <tr><td colspan="4" class="dim">No bookings yet.</td></tr>
         {% endfor %}
       </table>
+    {% else %}
+      <p class="muted">Select a customer, or continue as Guest with no discount.</p>
     {% endif %}
   </section>
   <aside class="panel">
     <h3>Membership tiers</h3>
-    {% for tier in tiers if tier.tier != 'Guest' %}
-      <div class="panel" style="margin-bottom:8px;background:var(--panel-alt)">
-        <strong>{{ tier.tier }}</strong>
+    {% for tier in tiers %}
+      <div class="panel" style="margin-bottom:8px;background:var(--panel-alt);{% if tier.tier == 'Guest' %}border-color:var(--gold);{% endif %}">
+        <strong>{{ tier.tier }}{% if tier.tier == 'Guest' %} (游客){% endif %}</strong>
         <div class="dim">{{ (tier.discount*100)|int }}% off · {{ tier.points_rate }} pts/$1</div>
+        {% if tier.tier == 'Guest' %}
+        <div class="dim">No membership discount. Full ticket price + GST.</div>
+        {% endif %}
       </div>
     {% endfor %}
     <p class="dim">Staff cannot manually change discounts or tiers.</p>
+    <form method="post" style="margin-bottom:10px">
+      <input type="hidden" name="action" value="use_guest" />
+      {% if for_booking %}<input type="hidden" name="for_booking" value="1" />{% endif %}
+      <button class="btn btn-outline" style="width:100%">Continue as Guest</button>
+    </form>
     {% if selected %}
     <form method="post">
       <input type="hidden" name="action" value="use" />
