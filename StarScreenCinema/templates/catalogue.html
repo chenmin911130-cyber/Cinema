@@ -8,7 +8,12 @@
       <tr><th>Movie</th><th>Genre</th><th>Status</th><th>Screenings</th><th></th></tr>
       {% for movie in movies %}
       <tr>
-        <td><a href="{{ url_for('catalogue', id=movie.id) }}">{{ movie.title }}</a></td>
+        <td>
+          <a href="{{ url_for('catalogue', id=movie.id) }}" style="display:flex;gap:10px;align-items:center">
+            <img src="{{ url_for('static', filename='posters/' + (movie|poster_file)) }}" alt="" style="width:40px;height:60px;object-fit:cover;border-radius:4px;background:#0a1722" />
+            <span>{{ movie.title }}</span>
+          </a>
+        </td>
         <td>{{ movie.genres }}</td>
         <td>{% if movie.status=='active' %}<span style="color:var(--green)">Now Showing</span>{% else %}Inactive{% endif %}</td>
         <td>{{ movie.screening_count }}</td>
@@ -37,6 +42,9 @@
   </section>
   <aside class="panel">
     {% if selected %}
+      <div class="poster" style="height:220px;border-radius:8px;margin-bottom:12px">
+        <img src="{{ url_for('static', filename='posters/' + (selected|poster_file)) }}" alt="{{ selected.title }} poster" />
+      </div>
       <h2>{{ selected.title }}</h2>
       <p class="muted">{{ selected.synopsis }}</p>
       <h3>Screenings</h3>

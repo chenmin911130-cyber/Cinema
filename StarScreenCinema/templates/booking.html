@@ -3,8 +3,16 @@
 {% block content %}
 <div class="grid-2">
   <section>
-    <h1>{{ movie.title }}</h1>
-    <p class="muted">{{ screening.screening_date }} · {{ screening.time_label }} · {{ screening.screen_label }} · {{ screening.screening_type }}</p>
+    <div style="display:flex;gap:16px;align-items:flex-start;margin-bottom:12px">
+      <div class="poster" style="width:120px;height:180px;flex:0 0 120px;border-radius:8px">
+        <img src="{{ url_for('static', filename='posters/' + (movie|poster_file)) }}" alt="{{ movie.title }} poster" />
+      </div>
+      <div>
+        <h1>{{ movie.title }}</h1>
+        <p class="muted">{{ screening.screening_date }} · {{ screening.time_label }} · {{ screening.screen_label }} · {{ screening.screening_type }}</p>
+        <p class="dim">{{ movie.rating }} · {{ movie.genres.replace(',', ', ') }} · {{ movie.duration_label }}</p>
+      </div>
+    </div>
     <form method="post" class="panel">
       <div class="chips">
         <span class="chip">Available</span>

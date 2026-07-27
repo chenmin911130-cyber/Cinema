@@ -25,6 +25,9 @@
     </form>
   </section>
   <aside class="panel">
+    <div class="poster" style="height:180px;border-radius:8px;margin-bottom:12px">
+      <img src="{{ url_for('static', filename='posters/' + (movie|poster_file)) }}" alt="{{ movie.title }} poster" />
+    </div>
     <h3>{{ movie.title }}</h3>
     <p class="muted">{{ screening.screening_date }} · {{ screening.time_label }} · {{ screening.screen_label }}</p>
     <p>Seats: {% for s in seats %}{{ s.label }}{% if not loop.last %}, {% endif %}{% endfor %}</p>

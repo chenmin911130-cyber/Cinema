@@ -23,6 +23,8 @@
       <input name="last_name" placeholder="Last name" required />
       <input name="email" placeholder="Email" required />
       <input name="phone" placeholder="Phone" required />
+      <input name="date_of_birth" placeholder="Date of birth (YYYY-MM-DD)" />
+      <input name="address" placeholder="Address" />
       <button class="btn btn-outline">Enroll as Regular Member</button>
     </form>
   </section>
@@ -30,8 +32,29 @@
     {% if selected %}
       <h2>{{ selected.full_name }}</h2>
       <div class="tag">{{ selected.tier }} · {{ selected.points|int }} pts</div>
-      <p class="muted">{{ selected.email }}<br>{{ selected.phone }}<br>{{ selected.address or '—' }}</p>
-      <h3>Booking history</h3>
+      <p class="muted">{{ selected.member_code }}</p>
+
+      <h3 style="margin-top:16px">Edit customer details</h3>
+      <form method="post" class="edit-form">
+        <input type="hidden" name="action" value="edit" />
+        <input type="hidden" name="customer_id" value="{{ selected.id }}" />
+        {% if for_booking %}<input type="hidden" name="for_booking" value="1" />{% endif %}
+        <label>First name</label>
+        <input name="first_name" value="{{ selected.first_name }}" required />
+        <label>Last name</label>
+        <input name="last_name" value="{{ selected.last_name }}" required />
+        <label>Email</label>
+        <input name="email" value="{{ selected.email }}" required />
+        <label>Phone</label>
+        <input name="phone" value="{{ selected.phone }}" required />
+        <label>Date of birth</label>
+        <input name="date_of_birth" value="{{ selected.date_of_birth or '' }}" placeholder="YYYY-MM-DD" />
+        <label>Address</label>
+        <input name="address" value="{{ selected.address or '' }}" />
+        <button class="btn btn-gold">Save changes</button>
+      </form>
+
+      <h3 style="margin-top:18px">Booking history</h3>
       <table>
         <tr><th>Date</th><th>Movie</th><th>Tickets</th><th>Amount</th></tr>
         {% for item in history %}

@@ -8,6 +8,7 @@ from models.screening import Screening
 from models.seat import Seat
 from services.booking_service import BookingService
 from views.base_view import BaseView
+from widgets.poster import place_poster
 from widgets.price_summary import PriceSummary
 from widgets.seat_map import SeatMap
 from widgets.themed_button import ThemedButton
@@ -69,9 +70,12 @@ class BookingView(BaseView):
         if not self.movie or not self.screening:
             return
 
-        poster = tk.Frame(self.header, bg=self.movie.poster_color, width=90, height=120)
+        poster = tk.Frame(self.header, bg=self.movie.poster_color, width=100, height=150)
         poster.pack(side="left")
         poster.pack_propagate(False)
+        place_poster(poster, self.movie.title, width=100, height=150, bg=self.movie.poster_color).pack(
+            fill="both", expand=True
+        )
         info = tk.Frame(self.header, bg=T.BG_DEEP)
         info.pack(side="left", fill="x", expand=True, padx=12)
         tk.Label(info, text=self.movie.title, fg=T.TEXT, bg=T.BG_DEEP, font=T.FONT_H1).pack(anchor="w")

@@ -30,13 +30,41 @@ def initialize_database(db_path: Path | str | None = None, force_seed: bool = Fa
     conn = get_connection(path)
     try:
         conn.executescript(schema)
+        _ensure_poster_column(conn)
         count = conn.execute("SELECT COUNT(*) AS c FROM staff").fetchone()["c"]
         if force_seed or count == 0:
             _seed(conn)
+        _sync_movie_posters(conn)
         conn.commit()
     finally:
         conn.close()
     return path
+
+
+def _ensure_poster_column(conn: sqlite3.Connection) -> None:
+    cols = {row["name"] for row in conn.execute("PRAGMA table_info(movies)").fetchall()}
+    if "poster_image" not in cols:
+        conn.execute("ALTER TABLE movies ADD COLUMN poster_image TEXT NOT NULL DEFAULT ''")
+
+
+def _sync_movie_posters(conn: sqlite3.Connection) -> None:
+    from poster_assets import ensure_all_posters, poster_filename
+
+    movies = conn.execute(
+        "SELECT id, title, rating, genres, year, poster_image FROM movies"
+    ).fetchall()
+    if not movies:
+        ensure_all_posters()
+        return
+    ensure_all_posters(
+        [(m["title"], m["rating"], m["genres"], int(m["year"])) for m in movies]
+    )
+    for movie in movies:
+        filename = movie["poster_image"] or poster_filename(movie["title"])
+        conn.execute(
+            "UPDATE movies SET poster_image=? WHERE id=?",
+            (filename, movie["id"]),
+        )
 
 
 def _seed(conn: sqlite3.Connection) -> None:
@@ -131,12 +159,14 @@ def _seed(conn: sqlite3.Connection) -> None:
          "A young astronomer charts a path through a kingdom built entirely of constellations.",
          2025, "#24384A"),
     ]
+    from poster_assets import poster_filename
+
     for title, rating, mins, genres, synopsis, year, color in movies:
         conn.execute(
             """INSERT INTO movies
-               (title, rating, duration_mins, genres, synopsis, year, poster_color, status, created_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?)""",
-            (title, rating, mins, genres, synopsis, year, color, now),
+               (title, rating, duration_mins, genres, synopsis, year, poster_color, poster_image, status, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?)""",
+            (title, rating, mins, genres, synopsis, year, color, poster_filename(title), now),
         )
 
     # Generate screenings for today and next 6 days

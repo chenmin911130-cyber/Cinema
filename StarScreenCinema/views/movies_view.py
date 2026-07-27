@@ -8,6 +8,7 @@ from models.movie import Movie
 from models.screening import Screening
 from services.booking_service import BookingService
 from views.base_view import BaseView
+from widgets.poster import place_poster
 from widgets.themed_button import ThemedButton
 
 GENRES = ["All", "Action", "Drama", "Horror", "Kids", "Romance", "Thriller"]
@@ -127,12 +128,11 @@ class MoviesView(BaseView):
             width=180,
             height=250,
         )
-        poster = tk.Frame(card, bg=movie.poster_color, height=140)
+        poster = tk.Frame(card, bg=movie.poster_color, height=160)
         poster.pack(fill="x")
         poster.pack_propagate(False)
-        tk.Label(
-            poster, text=movie.title[:18], fg=T.TEXT, bg=movie.poster_color, font=T.FONT_SMALL_BOLD, wraplength=150
-        ).place(relx=0.5, rely=0.5, anchor="center")
+        poster_label = place_poster(poster, movie.title, width=180, height=160, bg=movie.poster_color)
+        poster_label.pack(fill="both", expand=True)
         body = tk.Frame(card, bg=T.PANEL)
         body.pack(fill="both", expand=True, padx=10, pady=8)
         tk.Label(body, text=movie.title, fg=T.TEXT, bg=T.PANEL, font=T.FONT_BODY_BOLD, wraplength=150, justify="left").pack(anchor="w")
@@ -146,7 +146,7 @@ class MoviesView(BaseView):
         tk.Label(
             body, text=movie.genres.replace(",", ", "), fg=T.TEXT_MUTED, bg=T.PANEL, font=T.FONT_SMALL, wraplength=150, justify="left"
         ).pack(anchor="w", pady=(2, 0))
-        for w in (card, poster, body):
+        for w in (card, poster, poster_label, body):
             w.bind("<Button-1>", lambda _e, m=movie: self._select_movie(m))
         for child in body.winfo_children():
             child.bind("<Button-1>", lambda _e, m=movie: self._select_movie(m))
@@ -166,11 +166,11 @@ class MoviesView(BaseView):
             tk.Label(self.detail, text="Select a movie", fg=T.TEXT_MUTED, bg=T.PANEL).pack(pady=40)
             return
 
-        poster = tk.Frame(self.detail, bg=movie.poster_color, height=120)
+        poster = tk.Frame(self.detail, bg=movie.poster_color, height=180)
         poster.pack(fill="x", padx=16, pady=(16, 10))
         poster.pack_propagate(False)
-        tk.Label(poster, text=movie.title, fg=T.TEXT, bg=movie.poster_color, font=T.FONT_H3).place(
-            relx=0.5, rely=0.5, anchor="center"
+        place_poster(poster, movie.title, width=340, height=180, bg=movie.poster_color).pack(
+            fill="both", expand=True
         )
         tk.Label(self.detail, text=movie.title, fg=T.TEXT, bg=T.PANEL, font=T.FONT_H2).pack(
             anchor="w", padx=16

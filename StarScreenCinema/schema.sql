@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS movies (
     synopsis TEXT NOT NULL,
     year INTEGER NOT NULL,
     poster_color TEXT NOT NULL DEFAULT '#1F3A4F',
+    poster_image TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'active'
         CHECK (status IN ('active', 'inactive')),
     created_at TEXT NOT NULL

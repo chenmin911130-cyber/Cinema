@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from poster_assets import poster_filename
+
 
 @dataclass
 class Movie:
@@ -14,6 +16,7 @@ class Movie:
     year: int
     poster_color: str
     status: str
+    poster_image: str = ""
 
     @property
     def genre_list(self) -> list[str]:
@@ -28,8 +31,13 @@ class Movie:
             return f"{hours}h"
         return f"{mins}m"
 
+    @property
+    def poster_file(self) -> str:
+        return self.poster_image or poster_filename(self.title)
+
     @classmethod
     def from_row(cls, row) -> "Movie":
+        keys = row.keys()
         return cls(
             id=row["id"],
             title=row["title"],
@@ -40,4 +48,5 @@ class Movie:
             year=row["year"],
             poster_color=row["poster_color"],
             status=row["status"],
+            poster_image=row["poster_image"] if "poster_image" in keys else "",
         )

@@ -16,7 +16,9 @@
       {% for movie in movies %}
       <a class="movie-card {% if selected and selected.id==movie.id %}selected{% endif %}"
          href="{{ url_for('movies', q=query, genre=genre, movie_id=movie.id) }}">
-        <div class="poster" style="background:{{ movie.poster_color }}">{{ movie.title }}</div>
+        <div class="poster">
+          <img src="{{ url_for('static', filename='posters/' + (movie|poster_file)) }}" alt="{{ movie.title }} poster" />
+        </div>
         <div style="padding:10px">
           <strong>{{ movie.title }}</strong>
           <div class="dim">{{ movie.rating }} · {{ movie.duration_label }}</div>
@@ -28,7 +30,9 @@
   </section>
   <aside class="panel">
     {% if selected %}
-      <div class="poster" style="background:{{ selected.poster_color }};border-radius:8px">{{ selected.title }}</div>
+      <div class="poster poster-lg">
+        <img src="{{ url_for('static', filename='posters/' + (selected|poster_file)) }}" alt="{{ selected.title }} poster" />
+      </div>
       <h2 style="margin-top:12px">{{ selected.title }}</h2>
       <div class="dim">{{ selected.rating }} · {{ selected.duration_label }} · {{ selected.year }}</div>
       <p class="muted">{{ selected.synopsis }}</p>

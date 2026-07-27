@@ -17,7 +17,9 @@ from flask import (
 )
 
 from database import initialize_database
+from models.movie import Movie
 from models.staff import Staff
+from poster_assets import poster_filename
 from services.auth_service import AuthError, AuthService
 from services.booking_service import BookingError, BookingService
 from services.catalogue_service import CatalogueError, CatalogueService
@@ -27,6 +29,15 @@ from services.report_service import ReportService
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "starscreen-dev-secret-change-me")
+
+
+@app.template_filter("poster_file")
+def poster_file_filter(movie) -> str:
+    if isinstance(movie, Movie):
+        return movie.poster_file
+    if isinstance(movie, dict):
+        return movie.get("poster_image") or poster_filename(movie.get("title") or "movie")
+    return poster_filename(str(movie))
 
 auth_service = AuthService()
 booking_service = BookingService()
@@ -190,33 +201,49 @@ def booking(screening_id: int):
 def customers():
     for_booking = request.args.get("for_booking") or request.form.get("for_booking")
     query = request.args.get("q", "")
-    if request.method == "POST" and request.form.get("action") == "enroll":
-        try:
-            member = membership_service.enroll_member(
-                request.form.get("first_name", ""),
-                request.form.get("last_name", ""),
-                request.form.get("email", ""),
-                request.form.get("phone", ""),
-                request.form.get("date_of_birth", ""),
-                request.form.get("address", ""),
-            )
-            flash(f"{member.full_name} enrolled as Regular Member.", "ok")
-            selected_id = member.id
-        except ValueError as exc:
-            flash(str(exc), "error")
-            selected_id = request.args.get("id", type=int)
-    else:
-        selected_id = request.args.get("id", type=int)
+    selected_id = request.args.get("id", type=int)
 
-    if request.method == "POST" and request.form.get("action") == "use":
-        customer_id = int(request.form["customer_id"])
-        booking_state = session.get("booking", {})
-        booking_state["customer_id"] = customer_id
-        session["booking"] = booking_state
-        if booking_state.get("screening_id"):
-            return redirect(url_for("booking", screening_id=booking_state["screening_id"]))
-        flash("Customer selected for the next booking.", "ok")
-        return redirect(url_for("movies"))
+    if request.method == "POST":
+        action = request.form.get("action")
+        for_booking = request.form.get("for_booking") or for_booking
+        if action == "enroll":
+            try:
+                member = membership_service.enroll_member(
+                    request.form.get("first_name", ""),
+                    request.form.get("last_name", ""),
+                    request.form.get("email", ""),
+                    request.form.get("phone", ""),
+                    request.form.get("date_of_birth", ""),
+                    request.form.get("address", ""),
+                )
+                flash(f"{member.full_name} enrolled as Regular Member.", "ok")
+                selected_id = member.id
+            except ValueError as exc:
+                flash(str(exc), "error")
+        elif action == "edit":
+            try:
+                selected_id = int(request.form["customer_id"])
+                member = membership_service.update_customer(
+                    selected_id,
+                    request.form.get("first_name", ""),
+                    request.form.get("last_name", ""),
+                    request.form.get("email", ""),
+                    request.form.get("phone", ""),
+                    request.form.get("date_of_birth", ""),
+                    request.form.get("address", ""),
+                )
+                flash(f"{member.full_name}'s details were updated.", "ok")
+            except (ValueError, KeyError) as exc:
+                flash(str(exc), "error")
+        elif action == "use":
+            customer_id = int(request.form["customer_id"])
+            booking_state = session.get("booking", {})
+            booking_state["customer_id"] = customer_id
+            session["booking"] = booking_state
+            if booking_state.get("screening_id"):
+                return redirect(url_for("booking", screening_id=booking_state["screening_id"]))
+            flash("Customer selected for the next booking.", "ok")
+            return redirect(url_for("movies"))
 
     members = booking_service.search_customers(query)
     selected = None

@@ -53,20 +53,19 @@ class CatalogueService:
         if duration_mins <= 0:
             raise CatalogueError("Duration must be greater than zero.")
 
+        from poster_assets import generate_poster, poster_filename
+
+        poster_image = poster_filename(title)
+        generate_poster(title, rating=rating, genres=genres, year=year)
+
         conn = get_connection()
         try:
             if movie_id:
                 conn.execute(
                     """UPDATE movies
-                       SET title=?, rating=?, duration_mins=?, genres=?, synopsis=?, year=?, poster_color=?
+                       SET title=?, rating=?, duration_mins=?, genres=?, synopsis=?, year=?,
+                           poster_color=?, poster_image=?
                        WHERE id=?""",
-                    (title, rating, duration_mins, genres, synopsis, year, poster_color, movie_id),
-                )
-            else:
-                cur = conn.execute(
-                    """INSERT INTO movies
-                       (title, rating, duration_mins, genres, synopsis, year, poster_color, status, created_at)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?)""",
                     (
                         title,
                         rating,
@@ -75,6 +74,24 @@ class CatalogueService:
                         synopsis,
                         year,
                         poster_color,
+                        poster_image,
+                        movie_id,
+                    ),
+                )
+            else:
+                cur = conn.execute(
+                    """INSERT INTO movies
+                       (title, rating, duration_mins, genres, synopsis, year, poster_color, poster_image, status, created_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?)""",
+                    (
+                        title,
+                        rating,
+                        duration_mins,
+                        genres,
+                        synopsis,
+                        year,
+                        poster_color,
+                        poster_image,
                         datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
                     ),
                 )
