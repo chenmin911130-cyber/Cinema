@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block heading %}Book Tickets{% endblock %}
+{% block content %}
+<div class="booking-layout">
+  <section class="booking-main">
+    <div class="booking-header">
+      <div class="poster poster-thumb">
+        <img src="{{ url_for('static', filename='posters/' + (movie|poster_file)) }}" alt="{{ movie.title }} poster" />
+      </div>
+      <div>
+        <h1>{{ movie.title }}</h1>
+        <p class="muted">{{ screening.screening_date }} · {{ screening.time_label }} · {{ screening.screen_label }} · {{ screening.screening_type }}</p>
+        <p class="dim">{{ movie.rating }} · {{ movie.genres.replace(',', ', ') }} · {{ movie.duration_label }}</p>
+      </div>
+    </div>
+    <form method="post" class="panel seat-panel">
+      <div class="screen-label">SCREEN — {{ screening.screen_label }}</div>
+      <div class="chips seat-legend">
+        <span class="chip">Available</span>
+        <span class="chip active">Selected</span>
+        <span class="chip chip-reserved">Reserved</span>
+        <span class="chip chip-wheel">Wheelchair</span>
+      </div>
+      <div class="seat-map-wrap">
+        <div class="seat-map">
+          {% for row_label, seats in rows.items() %}
+          <div class="seat-row">
+            <span class="label">{{ row_label }}</span>
+            {% for seat in seats %}
+              {% if seat.is_available %}
+              <label class="seat-wrap">
+                <input class="seat-check" type="checkbox" name="seat_ids" value="{{ seat.id }}" {% if seat.id in selected_ids %}checked{% endif %} />
+                <span class="seat {% if seat.is_wheelchair %}wheelchair{% endif %} {% if seat.id in selected_ids %}selected{% endif %}">{{ seat.seat_number }}</span>
+              </label>
+              {% else %}
+                <span class="seat reserved">{{ seat.seat_number }}</span>
+              {% endif %}
+            {% endfor %}
+            <span class="label">{{ row_label }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="seat-actions">
+        <button class="btn btn-gold">Continue to payment</button>
+        <a class="btn btn-outline" href="{{ url_for('customers', for_booking=1) }}">Choose customer / Guest</a>
+      </div>
+    </form>
+  </section>
+  <aside class="panel booking-summary">
+    <h3>Booking summary</h3>
+    <div class="poster poster-summary">
+      <img src="{{ url_for('static', filename='posters/' + (movie|poster_file)) }}" alt="{{ movie.title }} poster" />
+    </div>
+    <p><span class="dim">Movie</span><br><strong>{{ movie.title }}</strong></p>
+    <p><span class="dim">Screening</span><br>{{ screening.screening_date }} · {{ screening.time_label }}</p>
+    <p><span class="dim">Customer</span><br>
+      {% if customer %}<span class="tag">{{ customer.full_name }} · {{ customer.tier }}</span>
+      {% else %}<span class="tag">Guest · 0% discount</span>{% endif %}
+    </p>
+    {% if price %}
+      <p>Subtotal: ${{ '%.2f'|format(price.subtotal) }}</p>
+      <p>Discount: -${{ '%.2f'|format(price.discount_amount) }}</p>
+      <p>GST (15%): ${{ '%.2f'|format(price.gst_amount) }}</p>
+      <div class="price-total">${{ '%.2f'|format(price.total) }}</div>
+    {% else %}
+      <p class="dim">Select seats to preview pricing.</p>
+    {% endif %}
+  </aside>
+</div>
+<script>
+document.querySelectorAll('.seat-check').forEach(cb => {
+  cb.addEventListener('change', () => {
+    cb.nextElementSibling.classList.toggle('selected', cb.checked);
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block heading %}Movies Catalogue{% endblock %}
+{% block content %}
+<div class="grid-2">
+  <section class="panel">
+    <h1>Movies Catalogue</h1>
+    <table>
+      <tr><th>Movie</th><th>Genre</th><th>Status</th><th>Screenings</th><th></th></tr>
+      {% for movie in movies %}
+      <tr>
+        <td>
+          <a href="{{ url_for('catalogue', id=movie.id) }}" style="display:flex;gap:10px;align-items:center">
+            <img src="{{ url_for('static', filename='posters/' + (movie|poster_file)) }}" alt="" style="width:42px;height:63px;object-fit:cover;object-position:center top;border-radius:4px;background:#0a1722;border:1px solid #344454" />
+            <span>{{ movie.title }}</span>
+          </a>
+        </td>
+        <td>{{ movie.genres }}</td>
+        <td>{% if movie.status=='active' %}<span style="color:var(--green)">Now Showing</span>{% else %}Inactive{% endif %}</td>
+        <td>{{ movie.screening_count }}</td>
+        <td>
+          <form method="post" style="display:inline">
+            <input type="hidden" name="action" value="toggle" />
+            <input type="hidden" name="movie_id" value="{{ movie.id }}" />
+            <input type="hidden" name="active" value="{{ 0 if movie.status=='active' else 1 }}" />
+            <button class="btn btn-outline">{{ 'Deactivate' if movie.status=='active' else 'Activate' }}</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+    <h3 style="margin-top:18px">Add new movie</h3>
+    <form method="post">
+      <input type="hidden" name="action" value="add_movie" />
+      <input name="title" placeholder="Title" required />
+      <input name="rating" placeholder="PG-13" required />
+      <input name="duration_mins" type="number" placeholder="Duration mins" required />
+      <input name="genres" placeholder="Action,Drama" required />
+      <input name="year" type="number" value="2026" required />
+      <textarea name="synopsis" placeholder="Synopsis" required></textarea>
+      <button class="btn btn-gold">Add movie</button>
+    </form>
+  </section>
+  <aside class="panel">
+    {% if selected %}
+      <div class="poster poster-lg" style="margin:0 auto 12px">
+        <img src="{{ url_for('static', filename='posters/' + (selected|poster_file)) }}" alt="{{ selected.title }} poster" />
+      </div>
+      <h2>{{ selected.title }}</h2>
+      <p class="muted">{{ selected.synopsis }}</p>
+      <h3>Screenings</h3>
+      {% for sc in screenings %}
+        <div class="dim" style="margin-bottom:8px">
+          {{ sc.screening_date }} {{ sc.time_label }} · {{ sc.screen_label }} · {{ sc.screening_type }} ·
+          {{ sc.available_seats }}/{{ sc.total_seats }} · ${{ '%.2f'|format(sc.base_price) }}
+        </div>
+      {% endfor %}
+      <h3>Add screening</h3>
+      <form method="post">
+        <input type="hidden" name="action" value="add_screening" />
+        <input type="hidden" name="movie_id" value="{{ selected.id }}" />
+        <input name="screening_date" placeholder="YYYY-MM-DD" required />
+        <input name="start_time" placeholder="19:30" required />
+        <input name="screen_number" type="number" value="1" required />
+        <input name="screening_type" value="2D" required />
+        <input name="base_price" type="number" step="0.01" value="14" required />
+        <button class="btn btn-gold">Add screening</button>
+      </form>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

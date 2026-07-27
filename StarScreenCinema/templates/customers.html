@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block heading %}Customers{% endblock %}
+{% block content %}
+<div class="grid-3">
+  <section class="panel">
+    <h2>Customer Lookup</h2>
+    <form method="get">
+      <input name="q" value="{{ query }}" placeholder="Search by name, phone or email" />
+      {% if for_booking %}<input type="hidden" name="for_booking" value="1" />{% endif %}
+    </form>
+
+    <form method="post" style="margin:10px 0 12px">
+      <input type="hidden" name="action" value="use_guest" />
+      {% if for_booking %}<input type="hidden" name="for_booking" value="1" />{% endif %}
+      <button class="btn {% if guest_selected %}btn-gold{% else %}btn-outline{% endif %}" style="width:100%">
+        Continue as Guest (no discount)
+      </button>
+    </form>
+    <p class="dim" style="margin-top:-4px;margin-bottom:12px">
+      Guest checkout applies 0% membership discount and earns 0 loyalty points.
+    </p>
+
+    {% for m in members %}
+      <a class="panel" style="display:block;margin-bottom:8px;background:{% if selected and selected.id==m.id and not guest_selected %}var(--panel-alt){% else %}transparent{% endif %};border-color:{% if selected and selected.id==m.id and not guest_selected %}var(--gold){% else %}var(--border){% endif %}"
+         href="{{ url_for('customers', q=query, id=m.id, for_booking=for_booking) }}">
+        <strong>{{ m.full_name }}</strong>
+        <div class="dim">{{ m.email }} · {{ m.phone }}</div>
+      </a>
+    {% endfor %}
+    <h3>Add new customer</h3>
+    <form method="post">
+      <input type="hidden" name="action" value="enroll" />
+      {% if for_booking %}<input type="hidden" name="for_booking" value="1" />{% endif %}
+      <input name="first_name" placeholder="First name" required />
+      <input name="last_name" placeholder="Last name" required />
+      <input name="email" placeholder="Email" required />
+      <input name="phone" placeholder="Phone" required />
+      <input name="date_of_birth" placeholder="Date of birth (YYYY-MM-DD)" />
+      <input name="address" placeholder="Address" />
+      <button class="btn btn-outline">Enroll as Regular Member</button>
+    </form>
+  </section>
+  <section class="panel">
+    {% if selected %}
+      <h2>{{ selected.full_name }}</h2>
+      <div class="tag">{{ selected.tier }} · {{ selected.points|int }} pts</div>
+      <p class="muted">{{ selected.member_code }}</p>
+
+      <h3 style="margin-top:16px">Edit customer details</h3>
+      <form method="post" class="edit-form">
+        <input type="hidden" name="action" value="edit" />
+        <input type="hidden" name="customer_id" value="{{ selected.id }}" />
+        {% if for_booking %}<input type="hidden" name="for_booking" value="1" />{% endif %}
+        <label>First name</label>
+        <input name="first_name" value="{{ selected.first_name }}" required />
+        <label>Last name</label>
+        <input name="last_name" value="{{ selected.last_name }}" required />
+        <label>Email</label>
+        <input name="email" value="{{ selected.email }}" required />
+        <label>Phone</label>
+        <input name="phone" value="{{ selected.phone }}" required />
+        <label>Date of birth</label>
+        <input name="date_of_birth" value="{{ selected.date_of_birth or '' }}" placeholder="YYYY-MM-DD" />
+        <label>Address</label>
+        <input name="address" value="{{ selected.address or '' }}" />
+        <button class="btn btn-gold">Save changes</button>
+      </form>
+
+      <h3 style="margin-top:18px">Booking history</h3>
+      <table>
+        <tr><th>Date</th><th>Movie</th><th>Tickets</th><th>Amount</th></tr>
+        {% for item in history %}
+        <tr>
+          <td>{{ item.created_at[:10] }}</td>
+          <td>{{ item.movie_title }}</td>
+          <td>{{ item.ticket_count }}</td>
+          <td>${{ '%.2f'|format(item.total) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="dim">No bookings yet.</td></tr>
+        {% endfor %}
+      </table>
+    {% else %}
+      <p class="muted">Select a customer, or continue as Guest with no discount.</p>
+    {% endif %}
+  </section>
+  <aside class="panel">
+    <h3>Membership tiers</h3>
+    {% for tier in tiers %}
+      <div class="panel" style="margin-bottom:8px;background:var(--panel-alt);{% if tier.tier == 'Guest' %}border-color:var(--gold);{% endif %}">
+        <strong>{{ tier.tier }}</strong>
+        <div class="dim">{{ (tier.discount*100)|int }}% off · {{ tier.points_rate }} pts/$1</div>
+        {% if tier.tier == 'Guest' %}
+        <div class="dim">No membership discount. Full ticket price + GST.</div>
+        {% endif %}
+      </div>
+    {% endfor %}
+    <p class="dim">Staff cannot manually change discounts or tiers.</p>
+    <form method="post" style="margin-bottom:10px">
+      <input type="hidden" name="action" value="use_guest" />
+      {% if for_booking %}<input type="hidden" name="for_booking" value="1" />{% endif %}
+      <button class="btn btn-outline" style="width:100%">Continue as Guest</button>
+    </form>
+    {% if selected %}
+    <form method="post">
+      <input type="hidden" name="action" value="use" />
+      <input type="hidden" name="customer_id" value="{{ selected.id }}" />
+      <button class="btn btn-gold" style="width:100%">Use for this booking</button>
+    </form>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

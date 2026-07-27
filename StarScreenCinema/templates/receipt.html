@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block heading %}Receipt{% endblock %}
+{% block content %}
+<div class="grid-2">
+  <section class="panel">
+    <h1 style="color:var(--green)">Booking confirmed!</h1>
+    <p class="muted">Your seats are all set. Enjoy the movie!</p>
+    <p><span class="dim">Movie</span><br><span class="tag">{{ receipt.movie_title }}</span></p>
+    <p><span class="dim">Seats</span><br><span class="tag">{{ receipt.seats }}</span></p>
+    <p><span class="dim">Customer</span><br>{{ receipt.customer_name }} / {{ receipt.tier }}</p>
+    <div class="panel" style="background:var(--panel-alt);margin-top:12px">
+      Points earned: +{{ receipt.points_earned|int }}<br>
+      New balance: {{ receipt.points_balance|int }} points
+    </div>
+    <p style="margin-top:16px">
+      <a class="btn btn-gold" href="{{ url_for('movies') }}">New booking</a>
+    </p>
+  </section>
+  <aside class="panel">
+    <h3>Receipt {{ receipt.receipt_number }}</h3>
+    <pre style="white-space:pre-wrap;color:var(--text);background:var(--panel-alt);padding:12px;border-radius:8px">{{ receipt.text }}</pre>
+  </aside>
+</div>
+{% endblock %}

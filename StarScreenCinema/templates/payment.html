@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block heading %}Payment{% endblock %}
+{% block content %}
+<div class="grid-2">
+  <section class="panel">
+    <h1>Payment</h1>
+    <form method="post">
+      <label>Payment method</label>
+      <select name="method" id="method">
+        <option>Card</option>
+        <option>Cash</option>
+        <option>Voucher</option>
+      </select>
+      <div id="cash-fields" style="display:none">
+        <label>Amount tendered ($)</label>
+        <input name="tendered" type="number" step="0.01" min="0" />
+      </div>
+      <div id="voucher-fields" style="display:none">
+        <label>Voucher code</label>
+        <input name="voucher_code" placeholder="STAR50" />
+        <div class="dim">Demo codes: STAR50, STAR100, WELCOME25</div>
+      </div>
+      <button class="btn btn-gold">Confirm payment</button>
+      <a class="btn btn-outline" href="{{ url_for('booking', screening_id=screening.id) }}">Back to seats</a>
+    </form>
+  </section>
+  <aside class="panel">
+    <div class="poster poster-summary">
+      <img src="{{ url_for('static', filename='posters/' + (movie|poster_file)) }}" alt="{{ movie.title }} poster" />
+    </div>
+    <h3>{{ movie.title }}</h3>
+    <p class="muted">{{ screening.screening_date }} · {{ screening.time_label }} · {{ screening.screen_label }}</p>
+    <p>Seats: {% for s in seats %}{{ s.label }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+    <p>{% if customer %}<span class="tag">{{ customer.full_name }} · {{ customer.tier }}</span>{% else %}Guest{% endif %}</p>
+    <p>Subtotal: ${{ '%.2f'|format(price.subtotal) }}</p>
+    <p>Discount: -${{ '%.2f'|format(price.discount_amount) }}</p>
+    <p>GST (15%): ${{ '%.2f'|format(price.gst_amount) }}</p>
+    <div class="price-total">${{ '%.2f'|format(price.total) }}</div>
+  </aside>
+</div>
+<script>
+const method = document.getElementById('method');
+const cash = document.getElementById('cash-fields');
+const voucher = document.getElementById('voucher-fields');
+function sync() {
+  cash.style.display = method.value === 'Cash' ? 'block' : 'none';
+  voucher.style.display = method.value === 'Voucher' ? 'block' : 'none';
+}
+method.addEventListener('change', sync);
+sync();
+</script>
+{% endblock %}
