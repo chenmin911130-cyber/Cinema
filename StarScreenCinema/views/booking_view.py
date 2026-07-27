@@ -45,7 +45,7 @@ class BookingView(BaseView):
             side, text="Customer: Guest", fg=T.TEXT_SECONDARY, bg=T.PANEL, font=T.FONT_BODY, wraplength=300, justify="left"
         )
         self.customer_label.pack(anchor="w", padx=16, pady=(4, 8))
-        ThemedButton(side, "Choose customer", command=self._choose_customer, variant="secondary").pack(
+        ThemedButton(side, "Choose customer / Guest", command=self._choose_customer, variant="secondary").pack(
             fill="x", padx=16, pady=4
         )
         ThemedButton(side, "Continue to payment", command=self._continue, variant="primary").pack(
@@ -99,11 +99,19 @@ class BookingView(BaseView):
         seats = self.service.seats_for(self.screening.id)
         self.seat_map.load(seats, self.screening.screen_label)
 
-        tk.Label(self.summary_box, text="Booking summary", fg=T.TEXT, bg=T.PANEL, font=T.FONT_H3).pack(
-            anchor="w"
+        summary_head = tk.Frame(self.summary_box, bg=T.PANEL)
+        summary_head.pack(fill="x", pady=(0, 8))
+        thumb = tk.Frame(summary_head, bg=self.movie.poster_color, width=72, height=108)
+        thumb.pack(side="left")
+        thumb.pack_propagate(False)
+        place_poster(thumb, self.movie.title, width=72, height=108, bg=self.movie.poster_color).pack(
+            fill="both", expand=True
         )
+        title_box = tk.Frame(summary_head, bg=T.PANEL)
+        title_box.pack(side="left", fill="x", expand=True, padx=(10, 0))
+        tk.Label(title_box, text="Booking summary", fg=T.TEXT, bg=T.PANEL, font=T.FONT_H3).pack(anchor="w")
+        tk.Label(title_box, text=self.movie.title, fg=T.GOLD, bg=T.PANEL, font=T.FONT_SMALL_BOLD, wraplength=200, justify="left").pack(anchor="w", pady=(2, 0))
         for label, value in (
-            ("Movie", self.movie.title),
             ("Date", self.screening.screening_date),
             ("Time", self.screening.time_label),
             ("Screen", self.screening.screen_label),
@@ -124,7 +132,7 @@ class BookingView(BaseView):
                 text=f"Customer: {customer.full_name}\n{customer.tier} · {int(customer.points)} pts"
             )
         else:
-            self.customer_label.configure(text="Customer: Guest (no membership discount)")
+            self.customer_label.configure(text="Customer: Guest · 0% discount")
 
     def _on_seats_changed(self, seats: list[Seat]):
         self.selected_seats = seats
@@ -157,9 +165,9 @@ class BookingView(BaseView):
             self.warn("Select at least one available seat.")
             return
         if self.app.booking_customer is None:
-            if self.confirm("No customer selected. Continue as Guest, or choose a customer first?\n\nYes = Guest\nNo = Choose customer"):
-                pass
-            else:
+            if not self.confirm(
+                "No customer selected.\n\nYes = Continue as Guest (0% discount)\nNo = Choose customer / Guest"
+            ):
                 self.app.show_view("customers", for_booking=True)
                 return
         self.app.selected_seats = list(self.selected_seats)

@@ -53,10 +53,10 @@ class CatalogueService:
         if duration_mins <= 0:
             raise CatalogueError("Duration must be greater than zero.")
 
-        from poster_assets import generate_poster, poster_filename
+        from poster_assets import ensure_poster_file, poster_filename
 
         poster_image = poster_filename(title)
-        generate_poster(title, rating=rating, genres=genres, year=year)
+        ensure_poster_file(title)
 
         conn = get_connection()
         try:

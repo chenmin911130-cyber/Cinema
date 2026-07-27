@@ -6,6 +6,7 @@ from tkinter import simpledialog
 import theme as T
 from services.catalogue_service import CatalogueError, CatalogueService
 from views.base_view import BaseView
+from widgets.poster import place_poster
 from widgets.themed_button import ThemedButton
 
 
@@ -67,15 +68,32 @@ class CatalogueView(BaseView):
         for r, movie in enumerate(self.movies, start=1):
             active = movie["id"] == self.selected_id
             bg = T.PANEL_ALT if active else T.PANEL
-            values = (
+            title_cell = tk.Frame(self.table, bg=bg)
+            title_cell.grid(row=r, column=0, sticky="w", padx=8, pady=5)
+            thumb = tk.Frame(title_cell, bg=movie.get("poster_color", T.PANEL), width=42, height=63)
+            thumb.pack(side="left")
+            thumb.pack_propagate(False)
+            place_poster(
+                thumb,
                 movie["title"],
+                width=42,
+                height=63,
+                bg=movie.get("poster_color", T.PANEL),
+            ).pack(fill="both", expand=True)
+            title_lbl = tk.Label(
+                title_cell, text=movie["title"], fg=T.TEXT, bg=bg, font=T.FONT_SMALL, cursor="hand2", wraplength=180, justify="left"
+            )
+            title_lbl.pack(side="left", padx=(8, 0))
+            title_cell.bind("<Button-1>", lambda _e, mid=movie["id"]: self._select(mid))
+            title_lbl.bind("<Button-1>", lambda _e, mid=movie["id"]: self._select(mid))
+            values = (
                 movie["genres"].replace(",", ", "),
                 movie["rating"],
                 f"{movie['duration_mins']}m",
                 "Now Showing" if movie["status"] == "active" else "Inactive",
                 str(movie["screening_count"]),
             )
-            for c, value in enumerate(values):
+            for c, value in enumerate(values, start=1):
                 color = T.GREEN if c == 4 and movie["status"] == "active" else T.TEXT
                 lbl = tk.Label(self.table, text=value, fg=color, bg=bg, font=T.FONT_SMALL, cursor="hand2")
                 lbl.grid(row=r, column=c, sticky="w", padx=8, pady=5)
@@ -96,7 +114,17 @@ class CatalogueView(BaseView):
         if movie is None:
             tk.Label(self.detail, text="Select a movie", fg=T.TEXT_MUTED, bg=T.PANEL).pack(pady=40)
             return
-        tk.Label(self.detail, text=movie["title"], fg=T.TEXT, bg=T.PANEL, font=T.FONT_H2).pack(anchor="w", padx=14, pady=(14, 4))
+        poster = tk.Frame(self.detail, bg=movie.get("poster_color", T.PANEL), width=180, height=270)
+        poster.pack(anchor="w", padx=14, pady=(14, 8))
+        poster.pack_propagate(False)
+        place_poster(
+            poster,
+            movie["title"],
+            width=180,
+            height=270,
+            bg=movie.get("poster_color", T.PANEL),
+        ).pack(fill="both", expand=True)
+        tk.Label(self.detail, text=movie["title"], fg=T.TEXT, bg=T.PANEL, font=T.FONT_H2).pack(anchor="w", padx=14, pady=(0, 4))
         tk.Label(
             self.detail,
             text=f"{movie['rating']} · {movie['genres']} · {movie['duration_mins']} mins · {movie['year']}",

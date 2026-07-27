@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import tkinter as tk
 
-from poster_assets import POSTER_DIR, ensure_all_posters, poster_path
+from poster_assets import _center_crop_to_poster, ensure_all_posters, poster_path
 
 try:
     from PIL import Image, ImageTk
@@ -29,19 +27,19 @@ def load_poster_image(title: str, width: int = 160, height: int = 240):
     key = (str(path), width, height)
     if key in _CACHE:
         return _CACHE[key]
-    image = Image.open(path).convert("RGB").resize((width, height))
+    image = Image.open(path)
+    image = _center_crop_to_poster(image, size=(width, height))
     photo = ImageTk.PhotoImage(image)
     _CACHE[key] = photo
     return photo
 
 
 def place_poster(parent, title: str, width: int, height: int, bg: str) -> tk.Label:
-    frame_bg = bg
-    label = tk.Label(parent, bg=frame_bg)
+    label = tk.Label(parent, bg=bg)
     photo = load_poster_image(title, width=width, height=height)
     if photo is not None:
         label.configure(image=photo)
         label.image = photo  # prevent GC
     else:
-        label.configure(text=title, fg="#F5F7FA", wraplength=width - 10)
+        label.configure(text=title, fg="#F5F7FA", wraplength=max(width - 10, 40))
     return label

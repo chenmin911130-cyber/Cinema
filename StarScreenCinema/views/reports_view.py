@@ -5,6 +5,7 @@ from datetime import date
 from tkinter import filedialog
 
 import theme as T
+from services.pdf_report_service import PDFReportService
 from services.report_service import ReportService
 from views.base_view import BaseView
 from widgets.themed_button import ThemedButton
@@ -16,33 +17,46 @@ class ReportsView(BaseView):
     def __init__(self, master, app, **kwargs):
         super().__init__(master, app, **kwargs)
         self.service = ReportService()
+        self.pdf_service = PDFReportService()
         self._build()
 
     def _build(self):
-        top = tk.Frame(self, bg=T.BG_DEEP)
-        top.pack(fill="x", padx=16, pady=(16, 8))
-        titles = tk.Frame(top, bg=T.BG_DEEP)
-        titles.pack(side="left")
-        tk.Label(titles, text="Reports", fg=T.TEXT, bg=T.BG_DEEP, font=T.FONT_TITLE).pack(anchor="w")
+        toolbar = tk.Frame(self, bg=T.PANEL, highlightbackground=T.BORDER, highlightthickness=1)
+        toolbar.pack(fill="x", padx=16, pady=(16, 8))
+
+        titles = tk.Frame(toolbar, bg=T.PANEL)
+        titles.pack(side="left", padx=14, pady=12)
+        tk.Label(titles, text="Reports", fg=T.TEXT, bg=T.PANEL, font=T.FONT_TITLE).pack(anchor="w")
         tk.Label(
             titles,
             text="Manager access only · Live business data from the cinema database.",
             fg=T.TEXT_SECONDARY,
-            bg=T.BG_DEEP,
+            bg=T.PANEL,
             font=T.FONT_SMALL,
-        ).pack(anchor="w")
-        actions = tk.Frame(top, bg=T.BG_DEEP)
-        actions.pack(side="right")
-        ThemedButton(actions, "Refresh", command=self.refresh, variant="secondary").pack(side="left", padx=6)
-        ThemedButton(actions, "Export report", command=self._export, variant="secondary").pack(side="left")
+        ).pack(anchor="w", pady=(4, 0))
 
-        controls = tk.Frame(self, bg=T.BG_DEEP)
-        controls.pack(fill="x", padx=16, pady=(0, 8))
-        tk.Label(controls, text="Date (YYYY-MM-DD)", fg=T.TEXT_SECONDARY, bg=T.BG_DEEP, font=T.FONT_SMALL).pack(side="left")
-        self.date_entry = tk.Entry(controls, bg=T.INPUT_BG, fg=T.TEXT, insertbackground=T.TEXT, relief="solid", bd=1, font=T.FONT_BODY, width=14)
-        self.date_entry.pack(side="left", padx=8, ipady=5)
+        controls = tk.Frame(toolbar, bg=T.PANEL)
+        controls.pack(side="right", padx=14, pady=12)
+        field = tk.Frame(controls, bg=T.PANEL)
+        field.pack(side="left", padx=(0, 10))
+        tk.Label(field, text="Date", fg=T.TEXT_MUTED, bg=T.PANEL, font=T.FONT_SMALL_BOLD).pack(anchor="w")
+        self.date_entry = tk.Entry(
+            field,
+            bg=T.INPUT_BG,
+            fg=T.TEXT,
+            insertbackground=T.TEXT,
+            relief="solid",
+            bd=1,
+            font=T.FONT_BODY,
+            width=14,
+        )
+        self.date_entry.pack(anchor="w", ipady=6, pady=(4, 0))
         self.date_entry.insert(0, date.today().isoformat())
-        ThemedButton(controls, "Apply", command=self.refresh, variant="primary").pack(side="left")
+
+        actions = tk.Frame(controls, bg=T.PANEL)
+        actions.pack(side="left", pady=(14, 0))
+        ThemedButton(actions, "Refresh", command=self.refresh, variant="secondary").pack(side="left", padx=(0, 8))
+        ThemedButton(actions, "Generate PDF", command=self._export_pdf, variant="primary").pack(side="left")
 
         body = tk.Frame(self, bg=T.BG_DEEP)
         body.pack(fill="both", expand=True, padx=16, pady=(0, 16))
@@ -65,6 +79,9 @@ class ReportsView(BaseView):
             child.destroy()
 
         daily = self.service.daily_revenue_by_tier(report_date)
+        self.date_entry.delete(0, "end")
+        self.date_entry.insert(0, daily["date"])
+
         tk.Label(self.left, text="Daily Revenue Summary", fg=T.TEXT, bg=T.PANEL, font=T.FONT_H2).pack(
             anchor="w", padx=14, pady=(14, 4)
         )
@@ -88,8 +105,20 @@ class ReportsView(BaseView):
             x = x0 + i * (bar_width + gap)
             color = T.GOLD if row["tier"] == "Gold Member" else T.BLUE_ACCENT
             chart.create_rectangle(x, 150 - height, x + bar_width, 150, fill=color, outline="")
-            chart.create_text(x + bar_width / 2, 160, text=row["tier"].replace(" Member", ""), fill=T.TEXT_SECONDARY, font=T.FONT_SMALL)
-            chart.create_text(x + bar_width / 2, 150 - height - 12, text=f"${row['revenue']:,.0f}", fill=T.TEXT, font=T.FONT_SMALL)
+            chart.create_text(
+                x + bar_width / 2,
+                160,
+                text=row["tier"].replace(" Member", ""),
+                fill=T.TEXT_SECONDARY,
+                font=T.FONT_SMALL,
+            )
+            chart.create_text(
+                x + bar_width / 2,
+                150 - height - 12,
+                text=f"${row['revenue']:,.0f}",
+                fill=T.TEXT,
+                font=T.FONT_SMALL,
+            )
 
         table = tk.Frame(self.left, bg=T.PANEL)
         table.pack(fill="both", expand=True, padx=14, pady=10)
@@ -139,12 +168,13 @@ class ReportsView(BaseView):
                     row=r, column=c, sticky="w", padx=6, pady=4
                 )
 
-        # Extra helpers
         occ = self.service.seat_occupancy(report_date)
         dist = self.service.membership_distribution()
         extra = tk.Frame(self.right, bg=T.PANEL_ALT)
         extra.pack(fill="x", padx=14, pady=12)
-        tk.Label(extra, text="Membership distribution", fg=T.TEXT, bg=T.PANEL_ALT, font=T.FONT_H3).pack(anchor="w", padx=10, pady=(10, 4))
+        tk.Label(extra, text="Membership distribution", fg=T.TEXT, bg=T.PANEL_ALT, font=T.FONT_H3).pack(
+            anchor="w", padx=10, pady=(10, 4)
+        )
         tk.Label(
             extra,
             text=", ".join(f"{d['tier']}: {d['members']}" for d in dist) or "No members",
@@ -162,43 +192,24 @@ class ReportsView(BaseView):
             font=T.FONT_SMALL,
         ).pack(anchor="w", padx=10, pady=(0, 10))
 
-        self._last_export = {
-            "daily": daily,
-            "top": top,
-            "occupancy": occ,
-            "distribution": dist,
-        }
+        self._last_report_date = daily["date"]
 
-    def _export(self):
-        if not hasattr(self, "_last_export"):
-            self.warn("Refresh the report first.")
+    def _export_pdf(self):
+        report_date = self.date_entry.get().strip() or date.today().isoformat()
+        try:
+            pdf_bytes = self.pdf_service.build(report_date)
+        except Exception as exc:
+            self.error(f"Could not generate PDF:\n{exc}")
             return
         path = filedialog.asksaveasfilename(
             parent=self,
-            title="Export report",
-            defaultextension=".txt",
-            initialfile=f"starscreen-report-{self.date_entry.get().strip()}.txt",
-            filetypes=[("Text files", "*.txt")],
+            title="Generate PDF report",
+            defaultextension=".pdf",
+            initialfile=f"starscreen-report-{report_date}.pdf",
+            filetypes=[("PDF files", "*.pdf")],
         )
         if not path:
             return
-        daily = self._last_export["daily"]
-        top = self._last_export["top"]
-        lines = [
-            "STARSCREEN CINEMAS — Manager Report",
-            f"Date: {daily['date']}",
-            "",
-            "Daily Revenue by Tier",
-        ]
-        for row in daily["rows"]:
-            lines.append(
-                f"- {row['tier']}: {row['tickets']} tickets, ${row['revenue']:,.2f} ({row['pct']:.1f}%)"
-            )
-        lines.append(f"TOTAL: {daily['total_tickets']} tickets, ${daily['total_revenue']:,.2f}")
-        lines.append("")
-        lines.append(f"Top Movies ({top['start']} to {top['end']})")
-        for i, row in enumerate(top["rows"], start=1):
-            lines.append(f"{i}. {row['title']} — {row['tickets']} tickets, ${row['revenue']:,.2f}")
-        with open(path, "w", encoding="utf-8") as fh:
-            fh.write("\n".join(lines))
-        self.info(f"Report exported to:\n{path}")
+        with open(path, "wb") as fh:
+            fh.write(pdf_bytes)
+        self.info(f"PDF report saved to:\n{path}")

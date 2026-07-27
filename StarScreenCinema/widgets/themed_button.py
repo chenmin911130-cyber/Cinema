@@ -20,32 +20,12 @@ class ThemedButton(tk.Frame):
         self.command = command
         self.variant = variant
         self._enabled = True
-
-        if variant == "primary":
-            bg, fg, hover, active_bg = T.GOLD, "#1A1205", T.GOLD_HOVER, T.GOLD_DIM
-            relief = "flat"
-            bd = 0
-        elif variant == "danger":
-            bg, fg, hover, active_bg = T.PANEL, T.RED_SOFT, "#1A2735", T.PANEL
-            relief = "solid"
-            bd = 1
-        else:
-            bg, fg, hover, active_bg = T.PANEL, T.TEXT, T.PANEL_ALT, T.PANEL
-            relief = "solid"
-            bd = 1
+        self._width = width
 
         self.btn = tk.Button(
             self,
             text=text,
             command=self._on_click,
-            bg=bg,
-            fg=fg,
-            activebackground=active_bg,
-            activeforeground=fg,
-            relief=relief,
-            bd=bd,
-            highlightthickness=1 if variant != "primary" else 0,
-            highlightbackground=T.BORDER if variant != "primary" else bg,
             font=T.FONT_BODY_BOLD,
             cursor="hand2",
             padx=14,
@@ -54,11 +34,9 @@ class ThemedButton(tk.Frame):
         if width:
             self.btn.configure(width=width)
         self.btn.pack(fill="x")
-        self._bg = bg
-        self._hover = hover
-        self._fg = fg
         self.btn.bind("<Enter>", self._enter)
         self.btn.bind("<Leave>", self._leave)
+        self.set_variant(variant)
 
     def _on_click(self):
         if self._enabled and self.command:
@@ -83,3 +61,49 @@ class ThemedButton(tk.Frame):
 
     def set_text(self, text: str):
         self.btn.configure(text=text)
+
+    def set_variant(self, variant: str):
+        self.variant = variant
+        if variant == "primary":
+            bg, fg, hover, active_bg = T.GOLD, "#1A1205", T.GOLD_HOVER, T.GOLD_DIM
+            relief = "flat"
+            bd = 0
+            highlightthickness = 0
+            highlightbackground = bg
+        elif variant == "danger":
+            bg, fg, hover, active_bg = T.PANEL, T.RED_SOFT, "#1A2735", T.PANEL
+            relief = "solid"
+            bd = 1
+            highlightthickness = 1
+            highlightbackground = T.BORDER
+        else:
+            bg, fg, hover, active_bg = T.PANEL, T.TEXT, T.PANEL_ALT, T.PANEL
+            relief = "solid"
+            bd = 1
+            highlightthickness = 1
+            highlightbackground = T.BORDER
+        self._bg = bg
+        self._hover = hover
+        self._fg = fg
+        self.btn.configure(
+            bg=bg,
+            fg=fg,
+            activebackground=active_bg,
+            activeforeground=fg,
+            relief=relief,
+            bd=bd,
+            highlightthickness=highlightthickness,
+            highlightbackground=highlightbackground,
+        )
+
+    def configure(self, cnf=None, **kwargs):
+        if cnf is None:
+            cnf = {}
+        cnf = {**cnf, **kwargs}
+        if "variant" in cnf:
+            self.set_variant(cnf.pop("variant"))
+        if "text" in cnf:
+            self.set_text(cnf.pop("text"))
+        if cnf:
+            return super().configure(cnf)
+        return None

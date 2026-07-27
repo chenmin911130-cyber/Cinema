@@ -5,6 +5,7 @@ import tkinter as tk
 import theme as T
 from services.booking_service import BookingError, BookingService
 from views.base_view import BaseView
+from widgets.poster import place_poster
 from widgets.price_summary import PriceSummary
 from widgets.themed_button import ThemedButton
 
@@ -155,9 +156,17 @@ class PaymentView(BaseView):
             return
         box = tk.Frame(self.side, bg=T.PANEL)
         box.pack(fill="x", padx=12, pady=(12, 0), before=self.price)
-        tk.Label(box, text=movie.title, fg=T.TEXT, bg=T.PANEL, font=T.FONT_H3).pack(anchor="w")
+        head = tk.Frame(box, bg=T.PANEL)
+        head.pack(fill="x")
+        thumb = tk.Frame(head, bg=movie.poster_color, width=72, height=108)
+        thumb.pack(side="left")
+        thumb.pack_propagate(False)
+        place_poster(thumb, movie.title, width=72, height=108, bg=movie.poster_color).pack(fill="both", expand=True)
+        meta = tk.Frame(head, bg=T.PANEL)
+        meta.pack(side="left", fill="x", expand=True, padx=(10, 0))
+        tk.Label(meta, text=movie.title, fg=T.TEXT, bg=T.PANEL, font=T.FONT_H3, wraplength=200, justify="left").pack(anchor="w")
         tk.Label(
-            box,
+            meta,
             text=f"{screening.screening_date} · {screening.time_label}\n{screening.screen_label}\nSeats: {', '.join(s.label for s in seats)}",
             fg=T.TEXT_SECONDARY,
             bg=T.PANEL,
@@ -165,9 +174,17 @@ class PaymentView(BaseView):
             justify="left",
         ).pack(anchor="w", pady=6)
         if customer:
-            tk.Label(box, text=f"{customer.full_name} · {customer.tier}", fg=T.GOLD, bg=T.PANEL, font=T.FONT_BODY_BOLD).pack(anchor="w")
+            tk.Label(
+                box,
+                text=f"{customer.full_name} · {customer.tier}",
+                fg=T.GOLD,
+                bg=T.PANEL,
+                font=T.FONT_BODY_BOLD,
+            ).pack(anchor="w", pady=(8, 0))
         else:
-            tk.Label(box, text="Guest", fg=T.TEXT_SECONDARY, bg=T.PANEL, font=T.FONT_BODY).pack(anchor="w")
+            tk.Label(box, text="Guest · 0% discount", fg=T.TEXT_SECONDARY, bg=T.PANEL, font=T.FONT_BODY).pack(
+                anchor="w", pady=(8, 0)
+            )
         price = self._current_price()
         self.price.update_price(price, seat_count=len(seats), unit_price=screening.base_price)
 

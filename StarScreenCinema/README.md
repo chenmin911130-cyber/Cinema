@@ -44,6 +44,9 @@ Demo vouchers: `STAR50`, `STAR100`, `WELCOME25`
 - Receipt generation (save / print mock / email mock)
 - Manager catalogue (movies + screenings)
 - Live manager reports (daily revenue by tier, top movies this week)
+- Generate PDF management reports (desktop + web)
+- Guest checkout with 0% membership discount
+- Real 2:3 movie posters and large seat map
 
 ## Pricing rules
 

@@ -155,6 +155,11 @@ def _download(url: str, dest: Path) -> bool:
         return False
 
 
+def generate_poster(title: str, rating: str = "", genres: str = "", year: int | None = None) -> str:
+    """Compatibility helper used by catalogue saves; creates a 2:3 poster file."""
+    return ensure_poster_file(title)
+
+
 def ensure_poster_file(title: str, poster_url: str | None = None) -> str:
     POSTER_DIR.mkdir(parents=True, exist_ok=True)
     path = poster_path(title)
