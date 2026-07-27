@@ -1,15 +1,20 @@
 {% extends "base.html" %}
 {% block heading %}Reports{% endblock %}
 {% block content %}
-<div class="panel" style="margin-bottom:16px">
-  <h1>Reports</h1>
-  <p class="muted">Manager access only · Live business data from the cinema database.</p>
-  <form method="get" style="display:flex;gap:8px;align-items:end">
-    <div>
-      <label class="dim">Date</label>
-      <input name="date" value="{{ report_date }}" />
+<div class="panel report-toolbar">
+  <div class="report-heading">
+    <h1>Reports</h1>
+    <p class="muted">Manager access only · Live business data from the cinema database.</p>
+  </div>
+  <form method="get" class="report-controls" action="{{ url_for('reports') }}">
+    <div class="report-field">
+      <label class="dim" for="report-date">Date</label>
+      <input id="report-date" name="date" type="date" value="{{ report_date }}" />
     </div>
-    <button class="btn btn-gold">Refresh</button>
+    <div class="report-actions">
+      <button class="btn btn-gold report-btn" type="submit">Refresh</button>
+      <a class="btn btn-outline report-btn" href="{{ url_for('reports_pdf', date=report_date) }}">Generate PDF</a>
+    </div>
   </form>
 </div>
 <div class="grid-2">

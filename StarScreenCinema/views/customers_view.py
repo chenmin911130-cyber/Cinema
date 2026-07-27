@@ -183,8 +183,7 @@ class CustomersView(BaseView):
                 highlightthickness=1,
             )
             row.pack(fill="x", padx=14, pady=3)
-            label = tier["tier"] + (" (游客)" if tier["tier"] == "Guest" else "")
-            tk.Label(row, text=label, fg=T.GOLD if active else T.TEXT, bg=row["bg"], font=T.FONT_SMALL_BOLD).pack(
+            tk.Label(row, text=tier["tier"], fg=T.GOLD if active else T.TEXT, bg=row["bg"], font=T.FONT_SMALL_BOLD).pack(
                 anchor="w", padx=8, pady=(6, 0)
             )
             detail = (
@@ -281,4 +280,13 @@ class CustomersView(BaseView):
             self.app.show_view("booking")
         else:
             self.info(f"{self.selected.full_name} will be used for the next booking.")
+            self.app.show_view("book")
+
+    def _use_guest(self):
+        self.app.booking_customer = None
+        if self.app.current_movie and self.app.current_screening:
+            self.info("Continuing as Guest — no membership discount.")
+            self.app.show_view("booking")
+        else:
+            self.info("Guest selected for the next booking — no membership discount.")
             self.app.show_view("book")

@@ -88,7 +88,7 @@
     <h3>Membership tiers</h3>
     {% for tier in tiers %}
       <div class="panel" style="margin-bottom:8px;background:var(--panel-alt);{% if tier.tier == 'Guest' %}border-color:var(--gold);{% endif %}">
-        <strong>{{ tier.tier }}{% if tier.tier == 'Guest' %} (游客){% endif %}</strong>
+        <strong>{{ tier.tier }}</strong>
         <div class="dim">{{ (tier.discount*100)|int }}% off · {{ tier.points_rate }} pts/$1</div>
         {% if tier.tier == 'Guest' %}
         <div class="dim">No membership discount. Full ticket price + GST.</div>

@@ -21,7 +21,7 @@
       {% endif %}
       <a href="{{ url_for('logout') }}">Sign out</a>
     </nav>
-    <div class="dim" style="margin-top:auto">
+    <div class="sidebar-footer dim">
       {% if staff.is_manager %}Manager Access{% else %}Cashier Access{% endif %}
     </div>
   </aside>

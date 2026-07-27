@@ -8,6 +8,7 @@ from functools import wraps
 
 from flask import (
     Flask,
+    Response,
     flash,
     redirect,
     render_template,
@@ -24,6 +25,7 @@ from services.auth_service import AuthError, AuthService
 from services.booking_service import BookingError, BookingService
 from services.catalogue_service import CatalogueError, CatalogueService
 from services.membership_service import MembershipService
+from services.pdf_report_service import PDFReportService
 from services.receipt_service import ReceiptService
 from services.report_service import ReportService
 
@@ -44,6 +46,7 @@ booking_service = BookingService()
 membership_service = MembershipService()
 catalogue_service = CatalogueService()
 report_service = ReportService()
+pdf_report_service = PDFReportService()
 receipt_service = ReceiptService()
 
 
@@ -423,6 +426,20 @@ def reports():
         top=top,
         distribution=distribution,
         report_date=daily["date"],
+    )
+
+
+@app.route("/reports/pdf")
+@manager_required
+def reports_pdf():
+    report_date = request.args.get("date") or None
+    daily = report_service.daily_revenue_by_tier(report_date)
+    pdf_bytes = pdf_report_service.build(daily["date"])
+    filename = f"starscreen-report-{daily['date']}.pdf"
+    return Response(
+        pdf_bytes,
+        mimetype="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
 
