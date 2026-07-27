@@ -10,6 +10,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
+# Ensure poster files are present (uses packaged files; downloads if missing)
+RUN python poster_assets.py
+
 # SQLite DB is created/seeded on boot
 ENV PORT=8080
 EXPOSE 8080

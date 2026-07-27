@@ -10,7 +10,7 @@
       <tr>
         <td>
           <a href="{{ url_for('catalogue', id=movie.id) }}" style="display:flex;gap:10px;align-items:center">
-            <img src="{{ url_for('static', filename='posters/' + (movie|poster_file)) }}" alt="" style="width:40px;height:60px;object-fit:cover;border-radius:4px;background:#0a1722" />
+            <img src="{{ url_for('static', filename='posters/' + (movie|poster_file)) }}" alt="" style="width:42px;height:63px;object-fit:cover;object-position:center top;border-radius:4px;background:#0a1722;border:1px solid #344454" />
             <span>{{ movie.title }}</span>
           </a>
         </td>
@@ -42,7 +42,7 @@
   </section>
   <aside class="panel">
     {% if selected %}
-      <div class="poster" style="height:220px;border-radius:8px;margin-bottom:12px">
+      <div class="poster poster-lg" style="margin:0 auto 12px">
         <img src="{{ url_for('static', filename='posters/' + (selected|poster_file)) }}" alt="{{ selected.title }} poster" />
       </div>
       <h2>{{ selected.title }}</h2>

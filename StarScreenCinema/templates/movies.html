@@ -30,7 +30,7 @@
   </section>
   <aside class="panel">
     {% if selected %}
-      <div class="poster poster-lg">
+      <div class="poster poster-lg" style="margin:0 auto">
         <img src="{{ url_for('static', filename='posters/' + (selected|poster_file)) }}" alt="{{ selected.title }} poster" />
       </div>
       <h2 style="margin-top:12px">{{ selected.title }}</h2>

@@ -34,6 +34,8 @@ def initialize_database(db_path: Path | str | None = None, force_seed: bool = Fa
         count = conn.execute("SELECT COUNT(*) AS c FROM staff").fetchone()["c"]
         if force_seed or count == 0:
             _seed(conn)
+        elif _needs_real_catalog(conn):
+            _refresh_movie_catalog(conn)
         _sync_movie_posters(conn)
         conn.commit()
     finally:
@@ -45,6 +47,29 @@ def _ensure_poster_column(conn: sqlite3.Connection) -> None:
     cols = {row["name"] for row in conn.execute("PRAGMA table_info(movies)").fetchall()}
     if "poster_image" not in cols:
         conn.execute("ALTER TABLE movies ADD COLUMN poster_image TEXT NOT NULL DEFAULT ''")
+
+
+def _needs_real_catalog(conn: sqlite3.Connection) -> bool:
+    row = conn.execute(
+        "SELECT COUNT(*) AS c FROM movies WHERE title = ?",
+        ("Dune: Part Two",),
+    ).fetchone()
+    return int(row["c"]) == 0
+
+
+def _refresh_movie_catalog(conn: sqlite3.Connection) -> None:
+    """Replace legacy demo titles with real films + fresh screenings/seats."""
+    conn.executescript(
+        """
+        DELETE FROM payments;
+        DELETE FROM booking_seats;
+        DELETE FROM bookings;
+        DELETE FROM seats;
+        DELETE FROM screenings;
+        DELETE FROM movies;
+        """
+    )
+    _seed_movies_and_screenings(conn)
 
 
 def _sync_movie_posters(conn: sqlite3.Connection) -> None:
@@ -60,11 +85,75 @@ def _sync_movie_posters(conn: sqlite3.Connection) -> None:
         [(m["title"], m["rating"], m["genres"], int(m["year"])) for m in movies]
     )
     for movie in movies:
-        filename = movie["poster_image"] or poster_filename(movie["title"])
+        filename = poster_filename(movie["title"])
         conn.execute(
             "UPDATE movies SET poster_image=? WHERE id=?",
             (filename, movie["id"]),
         )
+
+
+def _seed_movies_and_screenings(conn: sqlite3.Connection) -> None:
+    from poster_assets import REAL_MOVIES, ensure_all_posters, poster_filename
+
+    today = date.today()
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    ensure_all_posters()
+
+    for movie in REAL_MOVIES:
+        conn.execute(
+            """INSERT INTO movies
+               (title, rating, duration_mins, genres, synopsis, year, poster_color, poster_image, status, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?)""",
+            (
+                movie["title"],
+                movie["rating"],
+                movie["duration_mins"],
+                movie["genres"],
+                movie["synopsis"],
+                movie["year"],
+                movie["poster_color"],
+                poster_filename(movie["title"]),
+                now,
+            ),
+        )
+
+    movie_rows = conn.execute("SELECT id, title FROM movies WHERE status='active'").fetchall()
+    times = ["12:00", "14:45", "17:00", "19:30", "21:45"]
+    types = ["2D", "2D", "Premium", "IMAX", "2D"]
+    prices = {"2D": 14.0, "Premium": 18.0, "IMAX": 22.0}
+    screening_ids: list[int] = []
+
+    for day_offset in range(7):
+        d = today + timedelta(days=day_offset)
+        date_str = d.isoformat()
+        for idx, movie in enumerate(movie_rows):
+            slot = (idx + day_offset) % (5 * len(times))
+            screen = (slot % 5) + 1
+            t_index = slot // 5
+            stype = types[t_index % len(types)]
+            # Slightly smaller map so seats can render larger on screen.
+            rows, cols = (8, 12) if stype != "IMAX" else (8, 14)
+            cur = conn.execute(
+                """INSERT INTO screenings
+                   (movie_id, screening_date, start_time, screen_number, screening_type, base_price, rows, seats_per_row, status)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active')""",
+                (movie["id"], date_str, times[t_index], screen, stype, prices[stype], rows, cols),
+            )
+            screening_ids.append(cur.lastrowid)
+
+    for sid in screening_ids:
+        s = conn.execute(
+            "SELECT rows, seats_per_row FROM screenings WHERE id=?", (sid,)
+        ).fetchone()
+        for r in range(s["rows"]):
+            row_label = chr(ord("A") + r)
+            for n in range(1, s["seats_per_row"] + 1):
+                seat_type = "wheelchair" if r == s["rows"] - 1 and n in (1, 2) else "standard"
+                conn.execute(
+                    """INSERT INTO seats (screening_id, row_label, seat_number, seat_type, status)
+                       VALUES (?, ?, ?, ?, 'available')""",
+                    (sid, row_label, n, seat_type),
+                )
 
 
 def _seed(conn: sqlite3.Connection) -> None:
@@ -110,9 +199,9 @@ def _seed(conn: sqlite3.Connection) -> None:
         (1, "enrolled", "Account created as Regular Member", 100, "2024-03-18 10:00:00"),
         (1, "upgrade", "Upgraded to Silver Member at 500 points", 0, "2024-08-02 15:20:00"),
         (1, "upgrade", "Upgraded to Gold Member at 1,000 points", 0, "2025-01-10 18:05:00"),
-        (1, "points", "Earned points for booking ORD-87904 (Eclipse)", 140, "2025-04-15 19:10:00"),
+        (1, "points", "Earned points for booking ORD-87904 (Oppenheimer)", 140, "2025-04-15 19:10:00"),
         (1, "tier_check", "Tier maintained (Gold Member)", 0, "2025-04-18 09:00:00"),
-        (1, "points", "Earned points for booking ORD-88712 (Kingdom of Stars)", 96, "2025-05-20 20:30:00"),
+        (1, "points", "Earned points for booking ORD-88712 (Dune: Part Two)", 96, "2025-05-20 20:30:00"),
         (2, "enrolled", "Account created as Regular Member", 50, "2024-06-02 11:00:00"),
         (2, "upgrade", "Upgraded to Silver Member at 500 points", 0, "2025-02-14 16:40:00"),
         (3, "enrolled", "Account created as Regular Member", 20, "2025-01-12 12:15:00"),
@@ -127,87 +216,7 @@ def _seed(conn: sqlite3.Connection) -> None:
         history,
     )
 
-    movies = [
-        ("The Last Horizon", "PG-13", 138, "Adventure,Drama",
-         "An explorer races across a dying planet to recover a lost star map before darkness falls forever.",
-         2025, "#1B3A5A"),
-        ("Shadow Protocol", "R", 126, "Action,Thriller",
-         "A covert agent uncovers a conspiracy that could rewrite every alliance on Earth.",
-         2025, "#3A1B2E"),
-        ("Heartstrings", "PG", 112, "Romance,Drama",
-         "Two musicians reconnect in Auckland and discover the song they never finished.",
-         2024, "#4A2A3A"),
-        ("Wild Territory", "PG", 98, "Kids,Adventure",
-         "A junior ranger and her clever companion protect a secret valley from developers.",
-         2025, "#2E4A2A"),
-        ("The Midnight Curse", "R", 104, "Horror,Thriller",
-         "A coastal town wakes each night to a curse that remembers every broken promise.",
-         2025, "#2A1B3A"),
-        ("Timebound", "PG-13", 121, "Thriller,Drama",
-         "A physicist trapped in a 24-hour loop must choose which version of herself survives.",
-         2025, "#1B2E4A"),
-        ("Neon City", "PG-13", 118, "Action,Thriller",
-         "Street racers and cyber detectives collide under rain-soaked neon skies.",
-         2024, "#3A2040"),
-        ("Love in Paris", "PG", 109, "Romance",
-         "A pastry chef and a travel writer fall in love one postcard at a time.",
-         2024, "#4A3040"),
-        ("Eclipse", "PG-13", 130, "Adventure,Drama",
-         "During a rare solar eclipse, strangers on a train share one unforgettable journey.",
-         2024, "#203040"),
-        ("Kingdom of Stars", "PG", 102, "Kids,Adventure",
-         "A young astronomer charts a path through a kingdom built entirely of constellations.",
-         2025, "#24384A"),
-    ]
-    from poster_assets import poster_filename
-
-    for title, rating, mins, genres, synopsis, year, color in movies:
-        conn.execute(
-            """INSERT INTO movies
-               (title, rating, duration_mins, genres, synopsis, year, poster_color, poster_image, status, created_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?)""",
-            (title, rating, mins, genres, synopsis, year, color, poster_filename(title), now),
-        )
-
-    # Generate screenings for today and next 6 days
-    movie_rows = conn.execute("SELECT id, title FROM movies WHERE status='active'").fetchall()
-    times = ["12:00", "14:45", "17:00", "19:30", "21:45"]
-    types = ["2D", "2D", "Premium", "IMAX", "2D"]
-    prices = {"2D": 14.0, "Premium": 18.0, "IMAX": 22.0}
-    screening_ids: list[int] = []
-
-    for day_offset in range(7):
-        d = today + timedelta(days=day_offset)
-        date_str = d.isoformat()
-        for idx, movie in enumerate(movie_rows):
-            # Walk a 5-screen x 5-time grid so each seed slot is unique per day.
-            slot = (idx + day_offset) % (5 * len(times))
-            screen = (slot % 5) + 1
-            t_index = slot // 5
-            stype = types[t_index % len(types)]
-            rows, cols = (10, 14) if stype != "IMAX" else (10, 16)
-            cur = conn.execute(
-                """INSERT INTO screenings
-                   (movie_id, screening_date, start_time, screen_number, screening_type, base_price, rows, seats_per_row, status)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active')""",
-                (movie["id"], date_str, times[t_index], screen, stype, prices[stype], rows, cols),
-            )
-            screening_ids.append(cur.lastrowid)
-
-    # Create seats for every screening
-    for sid in screening_ids:
-        s = conn.execute(
-            "SELECT rows, seats_per_row FROM screenings WHERE id=?", (sid,)
-        ).fetchone()
-        for r in range(s["rows"]):
-            row_label = chr(ord("A") + r)
-            for n in range(1, s["seats_per_row"] + 1):
-                seat_type = "wheelchair" if r == s["rows"] - 1 and n in (1, 2) else "standard"
-                conn.execute(
-                    """INSERT INTO seats (screening_id, row_label, seat_number, seat_type, status)
-                       VALUES (?, ?, ?, ?, 'available')""",
-                    (sid, row_label, n, seat_type),
-                )
+    _seed_movies_and_screenings(conn)
 
     vouchers = [
         ("STAR50", 50.0),

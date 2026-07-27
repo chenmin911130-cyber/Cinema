@@ -25,7 +25,7 @@
     </form>
   </section>
   <aside class="panel">
-    <div class="poster" style="height:180px;border-radius:8px;margin-bottom:12px">
+    <div class="poster poster-summary">
       <img src="{{ url_for('static', filename='posters/' + (movie|poster_file)) }}" alt="{{ movie.title }} poster" />
     </div>
     <h3>{{ movie.title }}</h3>

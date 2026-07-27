@@ -74,16 +74,16 @@ class SeatMap(tk.Frame):
                 cell = tk.Label(
                     row_frame,
                     text=str(seat.seat_number),
-                    width=3,
+                    width=4,
                     bg=color,
                     fg=T.TEXT if seat.is_available else T.TEXT_MUTED,
-                    font=T.FONT_SMALL,
+                    font=T.FONT_BODY_BOLD,
                     relief="flat",
-                    padx=2,
-                    pady=4,
+                    padx=6,
+                    pady=10,
                     cursor="hand2" if seat.is_available else "arrow",
                 )
-                cell.pack(side="left", padx=2)
+                cell.pack(side="left", padx=4, pady=3)
                 if seat.is_available:
                     cell.bind("<Button-1>", lambda _e, s=seat: self.toggle(s))
                 self.buttons[seat.id] = cell

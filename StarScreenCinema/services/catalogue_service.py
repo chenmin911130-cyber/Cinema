@@ -141,8 +141,8 @@ class CatalogueService:
         screen_number: int,
         screening_type: str,
         base_price: float,
-        rows: int = 10,
-        seats_per_row: int = 14,
+        rows: int = 8,
+        seats_per_row: int = 12,
         status: str = "active",
     ) -> Screening:
         if not screening_date or not start_time:
