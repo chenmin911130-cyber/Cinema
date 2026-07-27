@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block heading %}Book Tickets{% endblock %}
+{% block content %}
+<div class="grid-2">
+  <section>
+    <h1>{{ movie.title }}</h1>
+    <p class="muted">{{ screening.screening_date }} · {{ screening.time_label }} · {{ screening.screen_label }} · {{ screening.screening_type }}</p>
+    <form method="post" class="panel">
+      <div class="chips">
+        <span class="chip">Available</span>
+        <span class="chip active">Selected</span>
+        <span class="chip" style="background:#9c2534;color:#fff;border-color:#9c2534">Reserved</span>
+      </div>
+      <div class="seat-map">
+        {% for row_label, seats in rows.items() %}
+        <div class="seat-row">
+          <span class="label">{{ row_label }}</span>
+          {% for seat in seats %}
+            {% if seat.is_available %}
+            <label class="seat-wrap">
+              <input class="seat-check" type="checkbox" name="seat_ids" value="{{ seat.id }}" {% if seat.id in selected_ids %}checked{% endif %} />
+              <span class="seat {% if seat.is_wheelchair %}wheelchair{% endif %} {% if seat.id in selected_ids %}selected{% endif %}">{{ seat.seat_number }}</span>
+            </label>
+            {% else %}
+              <span class="seat reserved">{{ seat.seat_number }}</span>
+            {% endif %}
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+      <button class="btn btn-gold" style="margin-top:16px">Continue to payment</button>
+      <a class="btn btn-outline" href="{{ url_for('customers', for_booking=1) }}" style="margin-left:8px">Choose customer</a>
+    </form>
+  </section>
+  <aside class="panel">
+    <h3>Booking summary</h3>
+    <p><span class="dim">Movie</span><br><strong>{{ movie.title }}</strong></p>
+    <p><span class="dim">Screening</span><br>{{ screening.screening_date }} · {{ screening.time_label }}</p>
+    <p><span class="dim">Customer</span><br>
+      {% if customer %}<span class="tag">{{ customer.full_name }} · {{ customer.tier }}</span>
+      {% else %}Guest{% endif %}
+    </p>
+    {% if price %}
+      <p>Subtotal: ${{ '%.2f'|format(price.subtotal) }}</p>
+      <p>Discount: -${{ '%.2f'|format(price.discount_amount) }}</p>
+      <p>GST (15%): ${{ '%.2f'|format(price.gst_amount) }}</p>
+      <div class="price-total">${{ '%.2f'|format(price.total) }}</div>
+    {% else %}
+      <p class="dim">Select seats to preview pricing.</p>
+    {% endif %}
+  </aside>
+</div>
+<script>
+document.querySelectorAll('.seat-check').forEach(cb => {
+  cb.addEventListener('change', () => {
+    cb.nextElementSibling.classList.toggle('selected', cb.checked);
+  });
+});
+</script>
+{% endblock %}

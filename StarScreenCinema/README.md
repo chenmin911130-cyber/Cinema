@@ -6,6 +6,8 @@ Built with **Python + Tkinter + SQLite**, matching the UI references in `StarScr
 
 ## Quick start
 
+### Desktop app (Tkinter assignment)
+
 ```bash
 cd StarScreenCinema
 # Debian/Ubuntu if needed:
@@ -13,7 +15,15 @@ cd StarScreenCinema
 python3 app.py
 ```
 
-The SQLite database (`starscreen.db`) is created and seeded automatically on first launch.
+### Web app (Railway / browser)
+
+```bash
+cd StarScreenCinema
+pip install -r requirements.txt
+python3 webapp.py
+```
+
+Open `http://localhost:8080`. The SQLite database (`starscreen.db`) is created and seeded automatically on first launch.
 
 ## Demo accounts
 

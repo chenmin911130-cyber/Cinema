@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}StarScreen Cinemas{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}" />
+</head>
+<body>
+{% if staff %}
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">★ STARSCREEN<small>CINEMAS</small></div>
+    <nav class="nav">
+      <a href="{{ url_for('movies') }}" class="{% if active=='movies' %}active{% endif %}">Book Tickets</a>
+      <a href="{{ url_for('customers') }}" class="{% if active=='customers' %}active{% endif %}">Customers</a>
+      <a href="{{ url_for('memberships') }}" class="{% if active=='memberships' %}active{% endif %}">Memberships</a>
+      {% if staff.is_manager %}
+      <a href="{{ url_for('catalogue') }}" class="{% if active=='catalogue' %}active{% endif %}">Movies</a>
+      <a href="{{ url_for('reports') }}" class="{% if active=='reports' %}active{% endif %}">Reports</a>
+      {% endif %}
+      <a href="{{ url_for('logout') }}">Sign out</a>
+    </nav>
+    <div class="dim" style="margin-top:auto">
+      {% if staff.is_manager %}Manager Access{% else %}Cashier Access{% endif %}
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <strong>{% block heading %}StarScreen{% endblock %}</strong>
+      <span class="muted">{{ staff.display_name }} · {{ 'Manager' if staff.is_manager else 'Cashier' }}</span>
+    </header>
+    <div class="content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% else %}
+  {% block body %}{% endblock %}
+{% endif %}
+</body>
+</html>

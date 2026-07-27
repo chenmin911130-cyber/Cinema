@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block heading %}Memberships{% endblock %}
+{% block content %}
+<div class="grid-2">
+  <section class="panel">
+    <h1>Memberships</h1>
+    <p class="muted">Discounts and upgrades are applied automatically. Staff cannot manually change discounts or tiers.</p>
+    <form method="get" style="display:flex;gap:8px">
+      <input name="q" value="{{ query }}" placeholder="Search by name or email" />
+      <select name="tier">
+        {% for t in ['All','Guest','Regular Member','Silver Member','Gold Member'] %}
+        <option value="{{ t }}" {% if tier==t %}selected{% endif %}>{{ t }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn btn-outline">Filter</button>
+    </form>
+    <table>
+      <tr><th>Member</th><th>Tier</th><th>Points</th><th>Joined</th></tr>
+      {% for m in members %}
+      <tr>
+        <td><a href="{{ url_for('memberships', q=query, tier=tier, id=m.id) }}">{{ m.full_name }}</a></td>
+        <td>{{ m.tier }}</td>
+        <td>{{ m.points|int }}</td>
+        <td>{{ m.joined_at }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    <h3 style="margin-top:18px">Tier rules</h3>
+    <table>
+      <tr><th>Tier</th><th>Discount</th><th>Points</th><th>Upgrade</th></tr>
+      {% for t in tiers %}
+      <tr>
+        <td>{{ t.tier }}</td>
+        <td>{{ (t.discount*100)|int }}%</td>
+        <td>{{ t.points_rate }} / $1</td>
+        <td>{% if t.upgrade_at %}{{ t.upgrade_at }} → {{ t.upgrade_to }}{% else %}{{ t.benefit }}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </section>
+  <aside class="panel">
+    {% if selected %}
+      <h2>{{ selected.full_name }}</h2>
+      <div class="tag">{{ selected.tier }}</div>
+      <p class="muted">{{ selected.member_code }} · {{ selected.points|int }} points<br>{{ selected.email }} · {{ selected.phone }}</p>
+      <h3>Membership history</h3>
+      {% for event in history %}
+        <div class="dim" style="margin-bottom:10px">
+          <strong style="color:var(--text)">{{ event.created_at[:10] }}</strong><br>{{ event.detail }}
+        </div>
+      {% endfor %}
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}
